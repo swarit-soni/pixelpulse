@@ -2,12 +2,79 @@ const API_BASE = "https://api.tvmaze.com/search/shows";
 
 const searchForm = document.getElementById("search-form");
 const searchInput = document.getElementById("search-input");
+const searchBtn = document.getElementById("search-btn");
+const statusContainer = document.getElementById("status-container");
 const resultsContainer = document.getElementById("results");
+
+let lastQuery = "";
 
 function stripHtml(html) {
   if (!html) return "No summary available.";
   const doc = new DOMParser().parseFromString(html, "text/html");
   return doc.body.textContent || "No summary available.";
+}
+
+function setLoading(isLoading) {
+  searchBtn.disabled = isLoading;
+  searchBtn.textContent = isLoading ? "Searching..." : "Search";
+  if (isLoading) {
+    resultsContainer.innerHTML = "";
+    statusContainer.innerHTML = `
+      <div class="state-box" role="status">
+        <div class="spinner" aria-hidden="true"></div>
+        <p class="state-title">Searching TVMaze...</p>
+        <p class="state-message">Fetching matching shows for you.</p>
+      </div>
+    `;
+  }
+}
+
+function renderEmptyState(query) {
+  statusContainer.innerHTML = "";
+  const box = document.createElement("div");
+  box.className = "state-box";
+
+  const title = document.createElement("p");
+  title.className = "state-title";
+  title.textContent = "No results found";
+
+  const msg = document.createElement("p");
+  msg.className = "state-message";
+  msg.textContent = `No shows matched "${query}". Try a different title.`;
+
+  box.appendChild(title);
+  box.appendChild(msg);
+  statusContainer.appendChild(box);
+}
+
+function renderErrorState(message) {
+  statusContainer.innerHTML = "";
+  const box = document.createElement("div");
+  box.className = "state-box state-box--error";
+  box.setAttribute("role", "alert");
+
+  const title = document.createElement("p");
+  title.className = "state-title";
+  title.textContent = "Something went wrong";
+
+  const msg = document.createElement("p");
+  msg.className = "state-message";
+  msg.textContent = message || "Unable to reach the server. Please check your connection and try again.";
+
+  const retryBtn = document.createElement("button");
+  retryBtn.type = "button";
+  retryBtn.className = "retry-btn";
+  retryBtn.textContent = "Retry";
+  retryBtn.addEventListener("click", () => {
+    if (lastQuery) {
+      performSearch(lastQuery);
+    }
+  });
+
+  box.appendChild(title);
+  box.appendChild(msg);
+  box.appendChild(retryBtn);
+  statusContainer.appendChild(box);
 }
 
 function createShowCard(item) {
@@ -62,6 +129,7 @@ function createShowCard(item) {
 }
 
 function renderResults(items) {
+  statusContainer.innerHTML = "";
   resultsContainer.innerHTML = "";
   const fragment = document.createDocumentFragment();
   items.forEach((item) => {
@@ -79,11 +147,26 @@ async function fetchShows(query) {
   return response.json();
 }
 
-searchForm.addEventListener("submit", async (event) => {
+async function performSearch(query) {
+  lastQuery = query;
+  setLoading(true);
+  try {
+    const items = await fetchShows(query);
+    if (!Array.isArray(items) || items.length === 0) {
+      renderEmptyState(query);
+      return;
+    }
+    renderResults(items);
+  } catch (error) {
+    renderErrorState(error.message);
+  } finally {
+    setLoading(false);
+  }
+}
+
+searchForm.addEventListener("submit", (event) => {
   event.preventDefault();
   const query = searchInput.value.trim();
   if (!query) return;
-
-  const items = await fetchShows(query);
-  renderResults(items);
+  performSearch(query);
 });
