@@ -1,0 +1,35 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>PixelPulse — TV Show Explorer</title>
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <header class="site-header">
+    <div class="container">
+      <h1 class="brand">Pixel<span>Pulse</span></h1>
+      <p class="tagline">Discover TV shows powered by TVMaze</p>
+      <form id="search-form" class="search-form" role="search">
+        <label for="search-input" class="sr-only">Search TV shows</label>
+        <input
+          id="search-input"
+          type="search"
+          name="q"
+          placeholder="Search for a TV show (e.g. Breaking Bad, Severance)..."
+          autocomplete="off"
+          required
+        />
+        <button id="search-btn" type="submit">Search</button>
+      </form>
+    </div>
+  </header>
+
+  <main class="container">
+    <section id="results" class="results-grid" aria-live="polite"></section>
+  </main>
+
+  <script src="app.js"></script>
+</body>
+</html>
